@@ -1,0 +1,4 @@
+.backgroundContainer,
+.backdropContainer {
+  z-index: -1;
+}
