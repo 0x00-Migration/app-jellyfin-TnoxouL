@@ -10,7 +10,7 @@
     "files": ["vendor/jellyfin", "vendor/ffmpeg", "vendor/jellyfin-web"]
   },
   "capabilities": {
-    "fs": { "roots": ["videos"] }
+    "fs": { "roots": ["videos", "downloads", "documents"] }
   },
   "optional": [],
   "services": [],
@@ -118,6 +118,82 @@
         "required": ["user", "libraries"]
       },
       "annotations": { "destructive": true }
+    },
+    {
+      "name": "check_playability",
+      "description": "检查媒体库里哪些视频不能在 Dopame 里直接播放（容器不是 MP4、视频不是 H.264 或音频不是 AAC/MP3），并给出原因。",
+      "inputSchema": { "type": "object", "properties": {} },
+      "annotations": { "readOnly": true }
+    },
+    {
+      "name": "convert_for_playback",
+      "description": "把一个不能直接播放的视频转成可直接播放的 MP4，存在原文件旁边，名字后加“(Dopame)”，原文件保留。需要管理员。",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "item": { "type": "string", "description": "视频的名称或编号" } },
+        "required": ["item"]
+      },
+      "longRunning": true
+    },
+    {
+      "name": "list_downloads",
+      "description": "列出系统“下载”文件夹里的视频文件。",
+      "inputSchema": { "type": "object", "properties": {} },
+      "annotations": { "readOnly": true }
+    },
+    {
+      "name": "import_downloads",
+      "description": "把“下载”里的视频移到“视频”文件夹并刷新媒体库；不给 files 时移动全部视频。需要管理员。",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "files": { "type": "array", "items": { "type": "string" }, "description": "要移动的文件名" } }
+      },
+      "annotations": { "destructive": true },
+      "longRunning": true
+    },
+    {
+      "name": "add_bookmark",
+      "description": "给视频加书签。不给 item 时加在当前正在播放的位置；给了 item 时要同时给 seconds。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "item": { "type": "string", "description": "视频的名称或编号；省略表示当前播放的视频" },
+          "seconds": { "type": "number", "description": "书签位置（秒）；省略表示当前播放位置" },
+          "note": { "type": "string", "description": "书签备注" }
+        }
+      }
+    },
+    {
+      "name": "list_bookmarks",
+      "description": "列出当前用户的书签；给出 item 时只列这个视频的。",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "item": { "type": "string", "description": "视频的名称或编号" } }
+      },
+      "annotations": { "readOnly": true }
+    },
+    {
+      "name": "play_bookmark",
+      "description": "从书签位置开始播放视频；不给 bookmark 时用最后一个书签。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "item": { "type": "string", "description": "视频的名称或编号" },
+          "bookmark": { "type": "string", "description": "书签编号或备注里的文字" }
+        },
+        "required": ["item"]
+      }
+    },
+    {
+      "name": "watch_report",
+      "description": "统计最近若干天的观看记录（管理员看全部用户，其他用户只看自己），默认存成 CSV 到“文档”。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "days": { "type": "integer", "minimum": 1, "maximum": 366, "description": "统计最近几天，默认 7" },
+          "save": { "type": "boolean", "description": "是否存成 CSV，默认是" }
+        }
+      }
     }
   ]
 }

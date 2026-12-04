@@ -29,7 +29,7 @@ const searchItems = async (ctx, filters) => {
   return Items.map(describe)
 }
 
-const findItem = async (ctx, wanted) => {
+export const findItem = async (ctx, wanted) => {
   const looksLikeId = /^[0-9a-f]{32}$/i.test(wanted)
   const byId = looksLikeId ? await api(ctx, `/Items/${wanted}?userId=${ctx.userId}`).catch(() => null) : null
   if (byId?.Id) return describe(byId)
@@ -49,6 +49,19 @@ const playerOf = async (ctx) => {
 }
 
 const command = (ctx, player, path) => api(ctx, `/Sessions/${player.Id}/Playing${path}`, { method: 'POST' })
+
+export async function playItem(ctx, item, start) {
+  if (item.seconds !== null && start >= item.seconds) fail('bad_args', `起始时间超出片长（${item.seconds} 秒）`)
+  const player = await playerOf(ctx)
+  const query = new URLSearchParams({
+    playCommand: 'PlayNow',
+    itemIds: item.id,
+    startPositionTicks: String(Math.round(start * TICKS_PER_SECOND)),
+  })
+  await command(ctx, player, `?${query}`)
+}
+
+export const itemById = async (ctx, id) => describe(await api(ctx, `/Items/${id}?userId=${ctx.userId}`))
 
 export async function search_media(args) {
   const title = text(args, 'title', { required: false, max: 200 })
@@ -72,14 +85,7 @@ export async function play_media(args) {
   const start = seconds(args, 'start_seconds', { required: false }) ?? 0
   const ctx = await session()
   const item = await findItem(ctx, wanted)
-  if (item.seconds !== null && start >= item.seconds) fail('bad_args', `起始时间超出片长（${item.seconds} 秒）`)
-  const player = await playerOf(ctx)
-  const query = new URLSearchParams({
-    playCommand: 'PlayNow',
-    itemIds: item.id,
-    startPositionTicks: String(Math.round(start * TICKS_PER_SECOND)),
-  })
-  await command(ctx, player, `?${query}`)
+  await playItem(ctx, item, start)
   const summary = `开始播放“${item.name}”${start ? `，从第 ${start} 秒开始` : ''}`
   return { id: item.id, name: item.name, start_seconds: start, summary }
 }

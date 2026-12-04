@@ -1,4 +1,5 @@
 import { actions } from 'acde:actions'
+import * as extras from './actions/extras.js'
 import * as libraries from './actions/libraries.js'
 import * as media from './actions/media.js'
 import * as users from './actions/users.js'
@@ -15,6 +16,14 @@ const HANDLERS = {
   list_users: users.list_users,
   create_user: users.create_user,
   set_user_libraries: users.set_user_libraries,
+  check_playability: extras.check_playability,
+  convert_for_playback: extras.convert_for_playback,
+  list_downloads: extras.list_downloads,
+  import_downloads: extras.import_downloads,
+  add_bookmark: extras.add_bookmark,
+  list_bookmarks: extras.list_bookmarks,
+  play_bookmark: extras.play_bookmark,
+  watch_report: extras.watch_report,
 }
 
 const asError = (error) =>

@@ -22,6 +22,7 @@ const parse = (text) => {
 const messageOf = (data) => {
   if (typeof data?.Message === 'string') return data.Message
   if (typeof data?.title === 'string') return data.title
+  if (typeof data?.error === 'string') return data.error
   return typeof data === 'string' && data ? data.slice(0, 300) : null
 }
 

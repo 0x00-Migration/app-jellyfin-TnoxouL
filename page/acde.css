@@ -2,3 +2,88 @@
 .backdropContainer {
   z-index: -1;
 }
+
+.dopamePanel {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.dopamePanelBody {
+  width: min(42em, 92vw);
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: 1em 1.5em;
+  border-radius: 0.6em;
+  background: #202020;
+  color: #eee;
+}
+
+.dopamePanelBody header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dopameSection {
+  margin: 1em 0;
+}
+
+.dopameSection h3 {
+  margin: 0 0 0.5em;
+}
+
+.dopameButton,
+.dopameSelect {
+  margin: 0 0.5em 0.3em 0;
+  vertical-align: middle;
+  padding: 0.35em 0.9em;
+  border: 0;
+  border-radius: 0.3em;
+  background: #00a4dc;
+  color: #fff;
+  font: inherit;
+}
+
+.dopameSelect {
+  background: #333;
+}
+
+.dopameButton:disabled {
+  opacity: 0.5;
+}
+
+.dopameStatus {
+  min-height: 1.2em;
+  margin: 0.3em 0;
+  color: #aaa;
+}
+
+.dopameList {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.dopameList li {
+  margin: 0.3em 0;
+}
+
+.dopameList .dopameButton {
+  margin-left: 0.6em;
+}
+
+.dopameToast {
+  position: fixed;
+  bottom: 6em;
+  left: 50%;
+  z-index: 2100;
+  transform: translateX(-50%);
+  padding: 0.6em 1.2em;
+  border-radius: 0.4em;
+  background: #333;
+  color: #fff;
+}
