@@ -5,6 +5,7 @@
   "label": "Jellyfin",
   "icon": "applications-multimedia",
   "framework": "script",
+  "entry": "web/index.html",
   "backend": {
     "lifetime": "app",
     "files": ["vendor/jellyfin", "vendor/ffmpeg", "vendor/jellyfin-web"]

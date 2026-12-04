@@ -40,7 +40,11 @@ async function writeNetwork(file: string, port: number): Promise<void> {
 }
 
 export class Jellyfin {
-  private constructor(readonly port: number) {}
+  readonly ready: Promise<void>
+
+  private constructor(readonly port: number) {
+    this.ready = this.answered()
+  }
 
   static async start(vendor: string): Promise<Jellyfin> {
     const root = join(process.cwd(), 'jellyfin')
@@ -55,16 +59,14 @@ export class Jellyfin {
       stderr: 'inherit',
       env: { ...process.env, DOTNET_OPENSSL_VERSION_OVERRIDE: OPENSSL_MAJOR },
     })
-    const jellyfin = new Jellyfin(port)
-    await jellyfin.ready()
-    return jellyfin
+    return new Jellyfin(port)
   }
 
   url(from: URL): string {
     return `http://127.0.0.1:${this.port}${from.pathname}${from.search}`
   }
 
-  private async ready(): Promise<void> {
+  private async answered(): Promise<void> {
     const deadline = Date.now() + READY_TIMEOUT_MS
     const probe = `http://127.0.0.1:${this.port}/System/Info/Public`
     while (Date.now() < deadline) {

@@ -7,7 +7,6 @@ const DIST = join(ROOT, 'dist')
 await rm(DIST, { recursive: true, force: true })
 await mkdir(DIST, { recursive: true })
 await cp(join(ROOT, 'vendor', 'jellyfin-web'), join(DIST, 'web'), { recursive: true })
-await cp(join(ROOT, 'page', 'index.html'), join(DIST, 'index.html'))
 await cp(join(ROOT, 'page', 'acde.css'), join(DIST, 'web', 'acde.css'))
 
 const html = join(DIST, 'web', 'index.html')

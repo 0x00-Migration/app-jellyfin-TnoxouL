@@ -5,6 +5,10 @@ import { Jellyfin } from './src/server/jellyfin'
 
 const vendor = join(import.meta.dir, 'vendor')
 const jellyfin = await Jellyfin.start(vendor)
+jellyfin.ready.catch((error) => {
+  console.error(error)
+  process.exit(1)
+})
 const dopame = new Dopame(
   (path) => jellyfin.url(new URL(path, 'http://jellyfin')),
   join(vendor, 'ffmpeg', 'ffmpeg'),
@@ -28,7 +32,8 @@ function forward(req: Request, url: URL): Promise<Response> {
 Bun.serve<Link>({
   port: 3000,
   idleTimeout: 0,
-  fetch(req, server) {
+  async fetch(req, server) {
+    await jellyfin.ready
     const url = new URL(req.url)
     if (req.headers.get('upgrade')?.toLowerCase() === 'websocket') {
       const upstream = new WebSocket(jellyfin.url(url).replace(/^http/, 'ws'))
