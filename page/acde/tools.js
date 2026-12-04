@@ -1,4 +1,5 @@
 import { addBookmark, clock, nowPlaying } from './features/bookmarks.js'
+import { resumeInterruptedScan } from './features/scan.js'
 import { session } from './jellyfin.js'
 import { openPanel } from './tools/panel.js'
 import { h, toast } from './tools/ui.js'
@@ -30,6 +31,7 @@ const searchButtons = () =>
   ].filter(Boolean)
 
 function mount() {
+  resumeInterruptedScan()
   for (const search of searchButtons()) {
     if (search.parentElement.querySelector('.dopameToolsButton')) continue
     search.before(
