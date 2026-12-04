@@ -14,11 +14,11 @@
 
 不改原项目，只在外面加一层：
 
-- `server.ts`、`src/server/jellyfin.ts`：应用后端。启动时在应用数据目录里建 `jellyfin/{data,config,cache,log}`，写网络配置（只监听 `127.0.0.1`，端口每次启动另取空闲的），以子进程拉起 Jellyfin，等它能应答后开始服务；页面发来的全部请求（含 WebSocket）原样转给 Jellyfin。
+- `server.ts`、`src/server/jellyfin.ts`：应用后端。启动时在应用数据目录里建 `jellyfin/{data,config,cache,log}`，写网络配置（只监听 `127.0.0.1`，端口每次启动另取空闲的），以子进程拉起 Jellyfin，等它能应答后开始服务；页面发来的全部请求（含 WebSocket）原样转给 Jellyfin，只有 `/dopame/` 开头的由 `src/server/dopame/` 处理，见下文“新功能”。
 - `page/index.html`：入口页。Jellyfin 首次启动要几秒，入口页显示“正在启动 Jellyfin…”，服务端应答后再进入 jellyfin-web，避免空白页。
 - jellyfin-web 放在页面的 `web/` 下：它把地址里 `/web` 之前的部分当作服务器地址，所以请求自然落在同源地址上，由运行时转给后端，客户端代码不用改。
 - `page/acde.css`（构建时注入 jellyfin-web 的 `index.html`）：把 `.backgroundContainer`、`.backdropContainer` 设为 `z-index: -1`。当前运行时会把这两个 `position: fixed; contain: strict` 的背景层画在后面的页面上方，遮住全部内容和点击（已报告给运行时：0x00-Community/libacde#21）。
-- `page/acde/`（构建时复制到 `web/acde/`，并在 jellyfin-web 的 `index.html` 里注入其中的 `actions.js`、`a11y.js`）：给总管用的功能和控件名字，见下文“总管”。
+- `page/acde/`（构建时复制到 `web/acde/`，并在 jellyfin-web 的 `index.html` 里注入其中的 `actions.js`、`a11y.js`、`tools.js`）：给总管用的功能和控件名字，见下文“总管”；新功能的界面，见下文“新功能”。
 
 ## 服务
 
@@ -39,7 +39,37 @@
 
 ## 新功能
 
-暂无。
+四个功能都和 Dopame 桌面打通：读写系统的“下载”“视频”“文档”文件夹（`acde.config.jsonc` 里声明 `fs` 的这三个位置），每个都有界面入口，也都声明成总管能调用的功能。界面入口在顶栏扳手图标“Dopame 工具”打开的面板里，播放器控制栏另有“加书签”按钮。
+
+| 功能 | 用途 | 界面 | 总管能调用 |
+| --- | --- | --- | --- |
+| 播放体检与一键转码 | 找出在 Dopame 里不能直接播放的视频（容器不是 MP4、视频不是 H.264 或音频不是 AAC/MP3）并说明原因；管理员可一键转成能直接播放的 MP4，存在原文件旁边，名字后加“(Dopame)”，原文件保留 | 面板“播放体检” | `check_playability`、`convert_for_playback` |
+| 整理下载 | 把系统“下载”文件夹里的视频移到“视频”文件夹并刷新媒体库，下载完的片子直接进库 | 面板“整理下载” | `list_downloads`、`import_downloads` |
+| 播放书签 | 播放时给当前位置加书签（可带备注），之后从书签继续播放；书签按用户分开保存 | 控制栏“加书签”、面板“我的书签” | `add_bookmark`、`list_bookmarks`、`play_bookmark` |
+| 观看记录导出 | 统计最近若干天的观看记录（管理员看全部用户，其他用户只看自己），存成 CSV 到系统“文档”文件夹，可直接用表格软件打开 | 面板“观看记录” | `watch_report` |
+
+实现：
+
+- 转码和书签需要服务端：`src/server/dopame/` 先用请求带的 Jellyfin 令牌调 `/Users/Me` 确认是谁，再处理。转码用随包的 ffmpeg，能直接复制的视频、音频流直接复制，其余转成 H.264/AAC，完成后刷新媒体库；能不能直接播放的规则只在这里写一份，页面和总管功能都问它。书签存在应用数据目录的 `dopame/bookmarks.json`。
+- 整理下载和导出观看记录在页面里完成，用 `acde:fs` 读写系统文件夹，用 Jellyfin 的接口刷新媒体库、读观看记录。
+
+怎么验：
+
+1. **播放体检与一键转码**：在“视频”文件夹放一个 MKV（如 MPEG-4 视频、AC-3 音频）→ 等媒体库扫出来 → 顶栏扳手“Dopame 工具”→“检查媒体库”，列出这个文件和原因 → 点“转码”，进度走到完成 → 再点“检查媒体库”，显示“全部视频都能直接播放”，“视频”文件夹里多了“…(Dopame).mp4”，媒体库里能直接播放它。对已经能直接播放的视频转码会被拒绝。
+2. **整理下载**：在“下载”文件夹放一个 MP4 → 面板“查看‘下载’”列出它 →“全部移到‘视频’”→ 文件从“下载”移到“视频”，媒体库刷新后首页“最近添加”里出现它。
+3. **播放书签**：播放一部片 → 移动鼠标调出控制栏，点“加书签”，提示“已在 m:ss 加书签”→ 打开面板“我的书签”看到这条 → 点“播放”，从这个位置开始播放。
+4. **观看记录导出**：看过几部片后 → 面板“观看记录”选“最近 7 天”→“导出 CSV 到‘文档’”→ 提示文件名，“文档”文件夹里出现“Jellyfin 观看记录 起始日期 至 结束日期.csv”，列为用户、标题、类型、最近观看、观看分钟、看完。
+
+本地调试：
+
+```bash
+acdev action jellyfin check_playability '{}'
+acdev action jellyfin convert_for_playback '{"item":"Test Clip"}'
+acdev action jellyfin import_downloads '{}'
+acdev action jellyfin add_bookmark '{"item":"Big Buck Test (2024)","seconds":12,"note":"开场"}'
+acdev action jellyfin play_bookmark '{"item":"Big Buck Test (2024)","bookmark":"开场"}'
+acdev action jellyfin watch_report '{"days":7}'
+```
 
 ## 总管
 
