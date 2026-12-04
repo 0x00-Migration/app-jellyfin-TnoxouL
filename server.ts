@@ -1,8 +1,15 @@
 import type { ServerWebSocket } from 'bun'
 import { join } from 'node:path'
+import { Dopame } from './src/server/dopame/index'
 import { Jellyfin } from './src/server/jellyfin'
 
-const jellyfin = await Jellyfin.start(join(import.meta.dir, 'vendor'))
+const vendor = join(import.meta.dir, 'vendor')
+const jellyfin = await Jellyfin.start(vendor)
+const dopame = new Dopame(
+  (path) => jellyfin.url(new URL(path, 'http://jellyfin')),
+  join(vendor, 'ffmpeg', 'ffmpeg'),
+  join(process.cwd(), 'dopame'),
+)
 
 const HOP_BY_HOP = ['connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'host']
 
@@ -30,6 +37,7 @@ Bun.serve<Link>({
       upstream.close()
       return new Response('WebSocket upgrade failed', { status: 400 })
     }
+    if (dopame.handles(url)) return dopame.handle(req, url)
     return forward(req, url)
   },
   websocket: {
