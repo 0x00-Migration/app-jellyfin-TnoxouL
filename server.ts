@@ -22,11 +22,31 @@ interface Link {
   readonly pending: (string | Buffer)[]
 }
 
-function forward(req: Request, url: URL): Promise<Response> {
+const RETRY_MS = 500
+const RETRY_FOR_MS = 30_000
+
+const refused = (error: unknown) => (error as { code?: string })?.code === 'ECONNREFUSED'
+
+async function forward(req: Request, url: URL): Promise<Response> {
   const headers = new Headers(req.headers)
   for (const name of HOP_BY_HOP) headers.delete(name)
-  const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : req.body
-  return fetch(jellyfin.url(url), { method: req.method, headers, body, redirect: 'manual', decompress: false })
+  const replayable = req.method === 'GET' || req.method === 'HEAD'
+  const init = {
+    method: req.method,
+    headers,
+    body: replayable ? undefined : req.body,
+    redirect: 'manual',
+    decompress: false,
+  } as const
+  const deadline = Date.now() + RETRY_FOR_MS
+  for (;;) {
+    try {
+      return await fetch(jellyfin.url(url), init)
+    } catch (error) {
+      if (!replayable || !refused(error) || Date.now() > deadline) throw error
+      await Bun.sleep(RETRY_MS)
+    }
+  }
 }
 
 Bun.serve<Link>({
