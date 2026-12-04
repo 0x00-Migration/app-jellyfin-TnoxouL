@@ -18,6 +18,7 @@
 - `page/index.html`：入口页。Jellyfin 首次启动要几秒，入口页显示“正在启动 Jellyfin…”，服务端应答后再进入 jellyfin-web，避免空白页。
 - jellyfin-web 放在页面的 `web/` 下：它把地址里 `/web` 之前的部分当作服务器地址，所以请求自然落在同源地址上，由运行时转给后端，客户端代码不用改。
 - `page/acde.css`（构建时注入 jellyfin-web 的 `index.html`）：把 `.backgroundContainer`、`.backdropContainer` 设为 `z-index: -1`。当前运行时会把这两个 `position: fixed; contain: strict` 的背景层画在后面的页面上方，遮住全部内容和点击（已报告给运行时：0x00-Community/libacde#21）。
+- `page/acde/`（构建时复制到 `web/acde/`，并在 jellyfin-web 的 `index.html` 里注入其中的 `actions.js`、`a11y.js`）：给总管用的功能和控件名字，见下文“总管”。
 
 ## 服务
 
@@ -42,7 +43,45 @@
 
 ## 总管
 
-暂无（总管调用接口发布后再加）。
+### 总管能调用
+
+`acde.config.jsonc` 的 `actions` 声明了下面这些功能，`page/acde/actions.js` 随 jellyfin-web 加载，用 `acde:actions` 登记处理函数。处理函数用 jellyfin-web 保存在本地的登录令牌和设备编号调用 Jellyfin 自己的接口，权限和人在窗口里操作时一样；没登录时返回 `not_signed_in`，管理媒体库和用户要管理员账号。媒体、媒体库、用户都可以用名字或编号指定。做完会把窗口切到结果页。
+
+| 功能 | 用途 | 对应核心功能 |
+| --- | --- | --- |
+| `list_libraries` | 列出媒体库及其类型和文件夹 | 1 |
+| `list_folders` | 浏览服务端的文件夹，给新媒体库找路径 | 1 |
+| `add_library` | 新建媒体库（电影、剧集或音乐）并开始扫描 | 1 |
+| `search_media` | 按片名、年份、类型、演员查电影、剧集和音乐 | 2 |
+| `play_media` | 在这个窗口里播放某部片，可从指定秒数开始 | 3 |
+| `seek_playback` | 把正在播放的内容跳到指定秒数 | 3 |
+| `stop_playback` | 停止播放 | 3 |
+| `list_users` | 列出用户及每人能看的媒体库 | 4 |
+| `create_user` | 新建用户，可指定能看哪些媒体库 | 4 |
+| `set_user_libraries` | 修改用户能看的媒体库 | 4 |
+
+播放用的是 Jellyfin 的远程控制：处理函数对这个窗口自己的播放会话发“立即播放、从第几秒开始”，jellyfin-web 就像人点了播放一样打开播放器。媒体库要的是服务端上的文件夹路径，页面拿不到“视频”这类公共位置的真实路径，所以用 `list_folders` 像添加媒体库对话框那样浏览。
+
+本地调试：
+
+```bash
+acdev action jellyfin search_media '{"title":"buck"}'
+acdev action jellyfin play_media '{"item":"Big Buck Test (2024)","start_seconds":15}'
+acdev action jellyfin seek_playback '{"seconds":40}'
+acdev action jellyfin create_user '{"name":"kid","password":"Kid-2026!","libraries":["电影"]}'
+```
+
+### 总管能操作
+
+jellyfin-web 的界面大多已有名字，`page/acde/a11y.js` 补上剩下的、改掉错的，跟随系统语言用中文或英文：
+
+- jellyfin-web 自己画的勾选框（`emby-checkbox`）把真正的勾选框设成透明，辅助技术只看到一个没有状态的可点击文字。现在文字标签带上勾选框角色、名字和勾选状态（随勾选同步），透明的勾选框对辅助技术隐藏。添加用户、设置用户能看的媒体库都靠它。
+- “添加用户”的用户名输入框：上游把它的标签写成了“描述”，改为“用户名”。
+- 播放器的播放进度、音量滑块。
+- 用户卡片（“打开用户 xxx”“更多操作: xxx”）、新版控制台的媒体库卡片，只有图标的按钮按图标命名。
+- 没有名字的对话框取其标题，其余没有名字的输入框取前面最近的字段标签。
+
+按元素拖进度条只能点在中间，或用“快进”“倒回”；要精确跳到某一秒，用 `seek_playback` 或带起始秒数的 `play_media`。
 
 ## 构建与调试
 
