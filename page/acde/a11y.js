@@ -60,6 +60,13 @@ const rules = [
     selector: '.card button, .MuiCard-root button',
     name: (el) => (ICONS[iconOf(el)] ? `${ICONS[iconOf(el)]}${cardName(el) ? `: ${cardName(el)}` : ''}` : null),
   },
+  {
+    selector: '.btnRemovePath',
+    name: (el) => {
+      const folder = firstLine(el.closest('.listItem')) ?? ''
+      return say(`移除文件夹 ${folder}`, `Remove folder ${folder}`).trim()
+    },
+  },
   { selector: 'button, a', name: (el) => ICONS[iconOf(el)] ?? null },
 ]
 
