@@ -23,6 +23,7 @@
 ## 服务
 
 - 随包：Jellyfin 12.4（自包含）与 jellyfin-ffmpeg 8.1.3-2，列在 `acde.config.jsonc` 的 `backend.files`。
+- OpenSSL：Jellyfin 自带的 .NET 只认 OpenSSL 3 及更早的库，Dopame OS 装的是 OpenSSL 4，找不到就直接退出。后端启动 Jellyfin 时设 `DOTNET_OPENSSL_VERSION_OVERRIDE=4`，让 .NET 先找 `libssl.so.4`，找不到再按原来的顺序找 3、1.1，所以在只有 OpenSSL 3 的系统上照样能用。
 - 通信：AF_INET 回环。Jellyfin（Kestrel）总要监听一个 TCP 端口，所以只绑 `127.0.0.1`，端口在每次启动时随机挑一个、先试连确认空闲再写进 `network.xml`，后端用同一端口转发 HTTP 和 WebSocket。没有现场安装的服务。
 
 ## 核心功能怎么验

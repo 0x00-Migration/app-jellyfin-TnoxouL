@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 const READY_TIMEOUT_MS = 120_000
+const OPENSSL_MAJOR = '4'
 
 const PORTS = { from: 20000, span: 40000, tries: 50 }
 
@@ -49,7 +50,11 @@ export class Jellyfin {
     await writeNetwork(join(dirs.config, 'network.xml'), port)
     const args = ['--datadir', dirs.data, '--configdir', dirs.config, '--cachedir', dirs.cache, '--logdir', dirs.log]
     const programs = ['--ffmpeg', join(vendor, 'ffmpeg', 'ffmpeg'), '--webdir', join(vendor, 'jellyfin-web')]
-    Bun.spawn([join(vendor, 'jellyfin', 'jellyfin'), ...args, ...programs, '--nonetchange'], { stdout: 'inherit', stderr: 'inherit' })
+    Bun.spawn([join(vendor, 'jellyfin', 'jellyfin'), ...args, ...programs, '--nonetchange'], {
+      stdout: 'inherit',
+      stderr: 'inherit',
+      env: { ...process.env, DOTNET_OPENSSL_VERSION_OVERRIDE: OPENSSL_MAJOR },
+    })
     const jellyfin = new Jellyfin(port)
     await jellyfin.ready()
     return jellyfin
