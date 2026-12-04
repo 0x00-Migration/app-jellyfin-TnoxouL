@@ -15,5 +15,109 @@
   "optional": [],
   "services": [],
   "requests": [],
-  "schemes": []
+  "schemes": [],
+  "actions": [
+    {
+      "name": "list_libraries",
+      "description": "列出 Jellyfin 的媒体库：编号、名称、类型（movies 电影、tvshows 剧集、music 音乐）和所在文件夹。",
+      "inputSchema": { "type": "object", "properties": {} },
+      "annotations": { "readOnly": true }
+    },
+    {
+      "name": "list_folders",
+      "description": "浏览 Jellyfin 服务端能看到的文件夹，用来给新媒体库找文件夹路径。不给路径时列出根目录，给了就列出它下面的子文件夹。需要管理员。",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "path": { "type": "string", "description": "可选，要列出的文件夹路径" } }
+      },
+      "annotations": { "readOnly": true }
+    },
+    {
+      "name": "add_library",
+      "description": "新建一个媒体库并开始扫描其中的文件。文件夹要用服务端上的路径（可先用 list_folders 找）。需要管理员。返回媒体库编号。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "description": "媒体库名称，如“电影”" },
+          "type": { "type": "string", "enum": ["movies", "tvshows", "music"], "description": "内容类型，默认 movies" },
+          "folder": { "type": "string", "description": "服务端上的文件夹路径" }
+        },
+        "required": ["name", "folder"]
+      },
+      "longRunning": true
+    },
+    {
+      "name": "search_media",
+      "description": "按片名、年份、类型（流派）或演员查找电影、剧集、单集和音乐，至少给一个条件。返回条目编号、名称、年份、时长（秒）和简介。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string", "description": "可选，片名或其中一部分" },
+          "year": { "type": "integer", "description": "可选，年份" },
+          "genre": { "type": "string", "description": "可选，类型（流派），如 Action" },
+          "person": { "type": "string", "description": "可选，演员或导演" },
+          "type": { "type": "string", "enum": ["any", "movie", "series", "episode", "music"], "description": "可选，只查某一类，默认都查" }
+        }
+      },
+      "annotations": { "readOnly": true }
+    },
+    {
+      "name": "play_media",
+      "description": "在这个 Jellyfin 窗口里播放一部电影、一集或一首歌，可从指定秒数开始。条目可以用名称或编号。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "item": { "type": "string", "description": "条目名称或编号" },
+          "start_seconds": { "type": "number", "description": "可选，从第几秒开始，默认从头" }
+        },
+        "required": ["item"]
+      }
+    },
+    {
+      "name": "seek_playback",
+      "description": "把这个窗口正在播放的内容跳到指定秒数。",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "seconds": { "type": "number", "description": "跳到第几秒" } },
+        "required": ["seconds"]
+      }
+    },
+    {
+      "name": "stop_playback",
+      "description": "停止这个窗口正在播放的内容。",
+      "inputSchema": { "type": "object", "properties": {} }
+    },
+    {
+      "name": "list_users",
+      "description": "列出 Jellyfin 用户及每人能看的媒体库。需要管理员。",
+      "inputSchema": { "type": "object", "properties": {} },
+      "annotations": { "readOnly": true }
+    },
+    {
+      "name": "create_user",
+      "description": "新建一个 Jellyfin 用户。可指定他能看哪些媒体库；不指定则能看全部。需要管理员。返回用户编号。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "description": "用户名" },
+          "password": { "type": "string", "description": "登录密码" },
+          "libraries": { "type": "array", "items": { "type": "string" }, "description": "可选，能看的媒体库名称或编号；空数组表示都不能看" }
+        },
+        "required": ["name", "password"]
+      }
+    },
+    {
+      "name": "set_user_libraries",
+      "description": "修改一个用户能看的媒体库，只保留给出的这些（会覆盖原来的设置）。需要管理员；管理员账号不能限制。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "user": { "type": "string", "description": "用户名或编号" },
+          "libraries": { "type": "array", "items": { "type": "string" }, "description": "能看的媒体库名称或编号；空数组表示都不能看" }
+        },
+        "required": ["user", "libraries"]
+      },
+      "annotations": { "destructive": true }
+    }
+  ]
 }
