@@ -39,12 +39,38 @@ async function writeNetwork(file: string, port: number): Promise<void> {
   await writeFile(file, xml.replace(/<InternalHttpPort>\d*<\/InternalHttpPort>/, `<InternalHttpPort>${port}</InternalHttpPort>`))
 }
 
-export class Jellyfin {
-  readonly ready: Promise<void>
+const STARTED = 'Main: Startup complete'
 
-  private constructor(readonly port: number) {
-    this.ready = this.answered()
+async function relay(output: ReadableStream<Uint8Array>, onStarted: () => void): Promise<void> {
+  const decoder = new TextDecoder()
+  let tail = ''
+  for await (const chunk of output) {
+    const text = decoder.decode(chunk, { stream: true })
+    process.stdout.write(text)
+    if ((tail + text).includes(STARTED)) onStarted()
+    tail = text.slice(-STARTED.length)
   }
+}
+
+function startup(output: ReadableStream<Uint8Array>): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error(`Jellyfin did not finish starting within ${READY_TIMEOUT_MS / 1000} s`)),
+      READY_TIMEOUT_MS,
+    )
+    const started = () => {
+      clearTimeout(timer)
+      resolve()
+    }
+    relay(output, started).then(() => reject(new Error('Jellyfin exited before it finished starting')), reject)
+  })
+}
+
+export class Jellyfin {
+  private constructor(
+    readonly port: number,
+    readonly ready: Promise<void>,
+  ) {}
 
   static async start(vendor: string): Promise<Jellyfin> {
     const root = join(process.cwd(), 'jellyfin')
@@ -54,29 +80,15 @@ export class Jellyfin {
     await writeNetwork(join(dirs.config, 'network.xml'), port)
     const args = ['--datadir', dirs.data, '--configdir', dirs.config, '--cachedir', dirs.cache, '--logdir', dirs.log]
     const programs = ['--ffmpeg', join(vendor, 'ffmpeg', 'ffmpeg'), '--webdir', join(vendor, 'jellyfin-web')]
-    Bun.spawn([join(vendor, 'jellyfin', 'jellyfin'), ...args, ...programs, '--nonetchange'], {
-      stdout: 'inherit',
+    const jellyfin = Bun.spawn([join(vendor, 'jellyfin', 'jellyfin'), ...args, ...programs, '--nonetchange'], {
+      stdout: 'pipe',
       stderr: 'inherit',
       env: { ...process.env, DOTNET_OPENSSL_VERSION_OVERRIDE: OPENSSL_MAJOR },
     })
-    return new Jellyfin(port)
+    return new Jellyfin(port, startup(jellyfin.stdout))
   }
 
   url(from: URL): string {
     return `http://127.0.0.1:${this.port}${from.pathname}${from.search}`
-  }
-
-  private async answered(): Promise<void> {
-    const deadline = Date.now() + READY_TIMEOUT_MS
-    const probe = `http://127.0.0.1:${this.port}/System/Info/Public`
-    while (Date.now() < deadline) {
-      const ok = await fetch(probe, { keepalive: false, headers: { connection: 'close' } }).then(
-        (r) => r.ok,
-        () => false,
-      )
-      if (ok) return
-      await Bun.sleep(500)
-    }
-    throw new Error(`Jellyfin did not answer on port ${this.port} within ${READY_TIMEOUT_MS / 1000} s`)
   }
 }
