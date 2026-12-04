@@ -16,6 +16,7 @@
 
 - `server.ts`、`src/server/jellyfin.ts`：应用后端。启动时在应用数据目录里建 `jellyfin/{data,config,cache,log}`，写网络配置（只监听 `127.0.0.1`，端口每次启动另取空闲的），以子进程拉起 Jellyfin，等它能应答后开始服务；页面发来的全部请求（含 WebSocket）原样转给 Jellyfin，只有 `/dopame/` 开头的由 `src/server/dopame/` 处理，见下文“新功能”。
 - 应用入口直接是 jellyfin-web（清单 `entry` 为 `web/index.html`）。Jellyfin 首次启动要几秒，这期间后端已经在监听，把页面的请求挂起，等 Jellyfin 能应答再转过去，页面显示 jellyfin-web 自己的加载动画。不用单独的“正在启动”页再跳转：Dopame OS 上页面换文档（跳转或重载）会让运行时重启应用后端，跳转后的第一个请求正好撞上重启。
+- 后端把 `/web`、`/web/` 重定向到 `/web/index.html`：jellyfin-web 整页重载时用的是目录地址，包里没有这个文件，运行时会转给后端，Jellyfin 就回了它自带、没注入 `page/acde/` 脚本的页面。
 - `page/acde/features/scan.js`：管理员登录后，如果“扫描媒体库”上次没跑完（被中断），就重新发起一次。Dopame OS 上首次向导结束时 jellyfin-web 会整页跳转到登录页，后端随之重启，正好打断向导里刚开始的首次扫描。
 - jellyfin-web 放在页面的 `web/` 下：它把地址里 `/web` 之前的部分当作服务器地址，所以请求自然落在同源地址上，由运行时转给后端，客户端代码不用改。
 - `page/acde.css`（构建时注入 jellyfin-web 的 `index.html`）：把 `.backgroundContainer`、`.backdropContainer` 设为 `z-index: -1`。当前运行时会把这两个 `position: fixed; contain: strict` 的背景层画在后面的页面上方，遮住全部内容和点击（已报告给运行时：0x00-Community/libacde#21）。

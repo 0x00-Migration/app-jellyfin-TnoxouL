@@ -22,6 +22,7 @@ interface Link {
   readonly pending: (string | Buffer)[]
 }
 
+const WEB_ROOTS = ['/web', '/web/']
 const RETRY_MS = 500
 const RETRY_FOR_MS = 30_000
 
@@ -61,6 +62,9 @@ Bun.serve<Link>({
       if (server.upgrade(req, { data: link })) return undefined
       upstream.close()
       return new Response('WebSocket upgrade failed', { status: 400 })
+    }
+    if (WEB_ROOTS.includes(url.pathname)) {
+      return new Response(null, { status: 302, headers: { location: `/web/index.html${url.search}` } })
     }
     if (dopame.handles(url)) return dopame.handle(req, url)
     return forward(req, url)
