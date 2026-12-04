@@ -63,7 +63,10 @@ export class Jellyfin {
     const deadline = Date.now() + READY_TIMEOUT_MS
     const probe = `http://127.0.0.1:${this.port}/System/Info/Public`
     while (Date.now() < deadline) {
-      const ok = await fetch(probe).then((r) => r.ok, () => false)
+      const ok = await fetch(probe, { keepalive: false, headers: { connection: 'close' } }).then(
+        (r) => r.ok,
+        () => false,
+      )
       if (ok) return
       await Bun.sleep(500)
     }
