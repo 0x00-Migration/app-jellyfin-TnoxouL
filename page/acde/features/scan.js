@@ -1,7 +1,6 @@
 import { api, session } from '../jellyfin.js'
 
 const SCAN = 'RefreshLibrary'
-const UNFINISHED = [undefined, 'Aborted', 'Cancelled', 'Failed']
 const TOKEN = /"AccessToken":"(\w+)"/
 
 let checkedFor = null
@@ -9,11 +8,13 @@ let checkedFor = null
 async function resume() {
   const ctx = await session()
   if (!ctx.admin) return
-  const tasks = await api(ctx, '/ScheduledTasks?isHidden=false')
-  const scan = tasks.find((task) => task.Key === SCAN)
-  if (scan?.State === 'Idle' && UNFINISHED.includes(scan.LastExecutionResult?.Status)) {
-    await api(ctx, '/Library/Refresh', { method: 'POST' })
-  }
+  const [folders, items, tasks] = await Promise.all([
+    api(ctx, '/Library/VirtualFolders'),
+    api(ctx, `/Items?userId=${ctx.userId}&recursive=true&limit=0`),
+    api(ctx, '/ScheduledTasks?isHidden=false'),
+  ])
+  const scanning = tasks.find((task) => task.Key === SCAN)?.State !== 'Idle'
+  if (folders.length && !items.TotalRecordCount && !scanning) await api(ctx, '/Library/Refresh', { method: 'POST' })
 }
 
 export function resumeInterruptedScan() {
