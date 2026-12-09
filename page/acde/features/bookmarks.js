@@ -7,7 +7,9 @@ export async function nowPlaying(ctx) {
   return {
     itemId: player.NowPlayingItem.Id,
     name: player.NowPlayingItem.Name,
-    seconds: Math.round((player.PlayState?.PositionTicks ?? 0) / TICKS_PER_SECOND),
+    seconds: Math.round(
+      document.querySelector('video, audio')?.currentTime ?? (player.PlayState?.PositionTicks ?? 0) / TICKS_PER_SECOND,
+    ),
   }
 }
 
