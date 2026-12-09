@@ -50,6 +50,18 @@ const playerOf = async (ctx) => {
 
 const command = (ctx, player, path) => api(ctx, `/Sessions/${player.Id}/Playing${path}`, { method: 'POST' })
 
+const START_WAIT_MS = 10000
+const POLL_MS = 300
+
+const waitUntilPlaying = async (ctx, itemId) => {
+  const deadline = Date.now() + START_WAIT_MS
+  while (Date.now() < deadline) {
+    if ((await playerOf(ctx)).NowPlayingItem?.Id === itemId) return
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS))
+  }
+  fail('not_started', '播放没有开始，请看 Jellyfin 窗口里的提示')
+}
+
 export async function playItem(ctx, item, start) {
   if (item.seconds !== null && start >= item.seconds) fail('bad_args', `起始时间超出片长（${item.seconds} 秒）`)
   const player = await playerOf(ctx)
@@ -59,6 +71,7 @@ export async function playItem(ctx, item, start) {
     startPositionTicks: String(Math.round(start * TICKS_PER_SECOND)),
   })
   await command(ctx, player, `?${query}`)
+  await waitUntilPlaying(ctx, item.id)
 }
 
 export const itemById = async (ctx, id) => describe(await api(ctx, `/Items/${id}?userId=${ctx.userId}`))
