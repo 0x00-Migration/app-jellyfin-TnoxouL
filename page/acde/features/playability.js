@@ -1,4 +1,5 @@
 import { api, fail } from '../jellyfin.js'
+import { notify } from '../notify.js'
 
 const POLL_MS = 1000
 
@@ -13,5 +14,6 @@ export async function convert(ctx, itemId, onProgress = () => {}) {
   }
   if (job.state === 'failed') fail('convert_failed', `转码失败：${job.error ?? '未知原因'}`)
   onProgress(1)
+  await notify(`转码完成：${job.output.split('/').pop()}`, `convert-${itemId}`)
   return job.output
 }

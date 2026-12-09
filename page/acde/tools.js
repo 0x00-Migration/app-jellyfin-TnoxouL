@@ -1,4 +1,5 @@
 import { addBookmark, clock, nowPlaying } from './features/bookmarks.js'
+import { startReminders } from './features/reminders.js'
 import { resumeInterruptedScan } from './features/scan.js'
 import { session } from './jellyfin.js'
 import { openPanel } from './tools/panel.js'
@@ -55,5 +56,6 @@ function mount() {
   }
 }
 
+startReminders()
 new MutationObserver(mount).observe(document.body, { childList: true, subtree: true })
 mount()

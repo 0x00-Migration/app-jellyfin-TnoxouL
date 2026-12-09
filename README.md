@@ -104,6 +104,14 @@ acdev action jellyfin seek_playback '{"seconds":40}'
 acdev action jellyfin create_user '{"name":"kid","password":"Kid-2026!","libraries":["电影"]}'
 ```
 
+### 主动提醒
+
+`page/acde/features/reminders.js` 和转码在有事要告诉用户时发系统通知（Web Notification），显示在总管球旁边，用户不用盯着窗口：
+
+- 媒体库里的条目变多时（扫描、目录监视或导入带来的新片）：“媒体库新增 2 个：A、B”；页面每 10 秒查一次条目数。
+- 打开应用时“下载”里有还没提醒过的视频：“‘下载’里有 1 个新视频，可导入媒体库”，同一批视频只提醒一次。
+- 转码完成：“转码完成：xxx (Dopame).mp4”，不论转码是从面板还是总管发起。
+
 ### 总管能操作
 
 jellyfin-web 的界面大多已有名字，`page/acde/a11y.js` 补上剩下的、改掉错的，跟随系统语言用中文或英文：
