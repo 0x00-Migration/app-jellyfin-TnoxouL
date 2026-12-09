@@ -78,7 +78,7 @@ acdev action jellyfin watch_report '{"days":7}'
 
 ### 总管能调用
 
-`acde.config.jsonc` 的 `actions` 声明了下面这些功能，`page/acde/actions.js` 随 jellyfin-web 加载，用 `acde:actions` 登记处理函数。处理函数用 jellyfin-web 保存在本地的登录令牌和设备编号调用 Jellyfin 自己的接口，权限和人在窗口里操作时一样；没登录时返回 `not_signed_in`，管理媒体库和用户要管理员账号。媒体、媒体库、用户都可以用名字或编号指定。做完会把窗口切到结果页。
+`acde.config.jsonc` 的 `actions` 声明了下面这些功能，`page/acde/actions.js` 随 jellyfin-web 加载，用 `acde:actions` 登记处理函数。处理函数用 jellyfin-web 保存在本地的登录令牌和设备编号调用 Jellyfin 自己的接口，权限和人在窗口里操作时一样；没登录时返回 `not_signed_in`，管理媒体库和用户要管理员账号。媒体、媒体库、用户都可以用名字或编号指定。做完会把窗口切到结果页。结果里可能带 `next`：接下来可以用哪个功能做什么（如搜到片子后用 `play_media` 播放、体检发现不能直接播放的文件后用 `convert_for_playback` 转码），总管据此顺着往下做或向用户提议；这张表在 `page/acde/actions.js` 的 `NEXT`。
 
 | 功能 | 用途 | 对应核心功能 |
 | --- | --- | --- |

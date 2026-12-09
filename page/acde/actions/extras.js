@@ -10,9 +10,7 @@ const MAX_DAYS = 366
 export async function check_playability() {
   const ctx = await session()
   const items = await unplayable(ctx)
-  const summary = items.length
-    ? `有 ${items.length} 个文件不能直接播放，可用 convert_for_playback 转码`
-    : '全部视频都能直接播放'
+  const summary = items.length ? `有 ${items.length} 个文件不能直接播放` : '全部视频都能直接播放'
   return { items, summary }
 }
 
