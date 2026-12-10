@@ -9,6 +9,10 @@ jellyfin.ready.catch((error) => {
   console.error(error)
   process.exit(1)
 })
+jellyfin.exited.then((code) => {
+  console.error(`Jellyfin exited with code ${code}; stopping so the backend starts again`)
+  process.exit(1)
+})
 const dopame = new Dopame(
   (path) => jellyfin.url(new URL(path, 'http://jellyfin')),
   join(vendor, 'ffmpeg', 'ffmpeg'),
@@ -44,8 +48,12 @@ async function forward(req: Request, url: URL): Promise<Response> {
     try {
       return await fetch(jellyfin.url(url), init)
     } catch (error) {
-      if (!replayable || !refused(error) || Date.now() > deadline) throw error
-      await Bun.sleep(RETRY_MS)
+      if (replayable && refused(error) && Date.now() <= deadline) {
+        await Bun.sleep(RETRY_MS)
+        continue
+      }
+      console.warn(`Jellyfin did not answer ${req.method} ${url.pathname}: ${(error as Error).message}`)
+      return new Response('Jellyfin is not answering', { status: 503 })
     }
   }
 }
@@ -53,6 +61,10 @@ async function forward(req: Request, url: URL): Promise<Response> {
 Bun.serve<Link>({
   port: 3000,
   idleTimeout: 0,
+  error(error) {
+    console.warn(`request failed: ${error.message}`)
+    return new Response('Internal error', { status: 500 })
+  },
   async fetch(req, server) {
     await jellyfin.ready
     const url = new URL(req.url)

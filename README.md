@@ -28,7 +28,7 @@ acdev install
 
 不改原项目，只在外面加一层：
 
-- `server.ts`、`src/server/jellyfin.ts`：应用后端。启动时在应用数据目录里建 `jellyfin/{data,config,cache,log}`，写网络配置（只监听 `127.0.0.1`，端口每次启动另取空闲的），以子进程拉起 Jellyfin，等它能应答后开始服务；页面发来的全部请求（含 WebSocket）原样转给 Jellyfin，只有 `/dopame/` 开头的由 `src/server/dopame/` 处理，见下文“新功能”。
+- `server.ts`、`src/server/jellyfin.ts`：应用后端。启动时在应用数据目录里建 `jellyfin/{data,config,cache,log}`，写网络配置（只监听 `127.0.0.1`，端口每次启动另取空闲的），以子进程拉起 Jellyfin，等它能应答后开始服务；页面发来的全部请求（含 WebSocket）原样转给 Jellyfin，只有 `/dopame/` 开头的由 `src/server/dopame/` 处理，见下文“新功能”。Jellyfin 连不上时，读请求重试 30 秒仍不通就回 503 并在日志里记一行，不抛未处理的异常；Jellyfin 进程意外退出时后端随之退出，由系统重启后端、重新拉起 Jellyfin（实测约 40 秒恢复）。
 - 应用入口直接是 jellyfin-web（清单 `entry` 为 `web/index.html`）。Jellyfin 首次启动要几秒，这期间后端已经在监听，把页面的请求挂起，等 Jellyfin 能应答再转过去，页面显示 jellyfin-web 自己的加载动画。不用单独的“正在启动”页再跳转：Dopame OS 上页面换文档（跳转或重载）会让运行时重启应用后端，跳转后的第一个请求正好撞上重启。
 - 后端把 `/web`、`/web/` 重定向到 `/web/index.html`：jellyfin-web 整页重载时用的是目录地址，包里没有这个文件，运行时会转给后端，Jellyfin 就回了它自带、没注入 `page/acde/` 脚本的页面。
 - `page/acde/features/scan.js`：管理员登录后，如果已经建了媒体库、库里却一个条目都没有、当前也没在扫描，就重新发起一次扫描。Dopame OS 上首次向导结束时 jellyfin-web 会整页跳转到登录页，后端随之重启，正好打断向导里刚开始的首次扫描。

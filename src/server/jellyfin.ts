@@ -70,6 +70,7 @@ export class Jellyfin {
   private constructor(
     readonly port: number,
     readonly ready: Promise<void>,
+    readonly exited: Promise<number>,
   ) {}
 
   static async start(vendor: string): Promise<Jellyfin> {
@@ -85,7 +86,7 @@ export class Jellyfin {
       stderr: 'inherit',
       env: { ...process.env, DOTNET_OPENSSL_VERSION_OVERRIDE: OPENSSL_MAJOR },
     })
-    return new Jellyfin(port, startup(jellyfin.stdout))
+    return new Jellyfin(port, startup(jellyfin.stdout), jellyfin.exited)
   }
 
   url(from: URL): string {
