@@ -10,6 +10,20 @@
 
 三者都用官方发布的构建产物，不改源码。`scripts/vendor.ts` 按固定版本下载到 `vendor/`（不进 Git），下载后核对 SHA-256。
 
+## 安装
+
+在 Dopame OS 的终端里（系统自带 git、bun 和 acdev）：
+
+```bash
+git clone https://github.com/0x00-Migration/app-jellyfin-TnoxouL.git
+cd app-jellyfin-TnoxouL
+bun install
+bun run vendor
+acdev install
+```
+
+`bun run vendor` 按固定版本下载随包程序到 `vendor/` 并核对 SHA-256；`acdev install` 打包并装进 `~/.local/share/acde/packages/jellyfin`。装好后注销并重新登录（系统在登录时读取已装的应用），启动台里就有“Jellyfin”，点开即可。首次打开要等 Jellyfin 启动，几秒到十几秒，之后打开都很快。不用另装依赖、改配置或敲别的命令。
+
 ## 改了什么
 
 不改原项目，只在外面加一层：
